@@ -49,7 +49,16 @@ export function RootCauseChain({
           const edge = previous
             ? edgeBetween(data.edges, previous.event_id, node.event_id)
             : undefined
-          const railClass = edge ? `chain__rail--${edge.kind.toLowerCase()}` : 'chain__rail--none'
+          // The first row has no incoming edge. Use its outgoing edge so the
+          // connector down to the next node is not left neutral.
+          const next = index < ordered.length - 1 ? ordered[index + 1] : undefined
+          const outgoing = next
+            ? edgeBetween(data.edges, node.event_id, next.event_id)
+            : undefined
+          const railEdge = edge ?? outgoing
+          const railClass = railEdge
+            ? `chain__rail--${railEdge.kind.toLowerCase()}`
+            : 'chain__rail--none'
 
           return (
             <li className="chain__item" key={node.event_id}>
@@ -65,11 +74,13 @@ export function RootCauseChain({
                   className={`chain__rail ${railClass}`}
                   style={
                     {
-                      '--rail-color': edge ? EDGE_STYLE[edge.kind].stroke : 'var(--border)',
+                      '--rail-color': railEdge
+                        ? EDGE_STYLE[railEdge.kind].stroke
+                        : 'var(--border)',
                     } as CSSProperties
                   }
                   aria-hidden="true"
-                  title={edge ? `Edge kind: ${edge.kind}` : 'No direct edge returned'}
+                  title={railEdge ? `Edge kind: ${railEdge.kind}` : 'No direct edge returned'}
                 >
                   <span className={`chain__dot chain__dot--${statusTone(node.status)}`} />
                 </div>
