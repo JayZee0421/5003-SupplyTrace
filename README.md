@@ -197,7 +197,7 @@ Part 1 files cover the requirements, architecture, ERD, schema, constraints, ind
 
 | File | Purpose |
 |---|---|
-| `SupplyTrace_Part1_数据库设计.md` | Requirements description, architecture description, index description, and initial draft of Sections 3–5 of the report |
+| `SupplyTrace_Part1_数据库设计.md` | Database requirements, conceptual model, constraints, indexes, query access paths, and reproduction steps |
 | `SupplyTrace_Part1_验证记录.md` | Execution and negative test records |
 | `supplytrace_schema_v1.sql` | Complete schema |
 | `migrations/001_initial_schema.sql` | Initial migration |
