@@ -1,6 +1,6 @@
-# 后端启动与数据库准备
+# Backend and Database Setup
 
-要求 Python 3.11+、PostgreSQL 16+（或 Docker Compose）。以下命令在仓库根目录执行，Windows 将 `.venv/bin/python` 换为 `.venv/Scripts/python.exe`。
+Use Python 3.11+ and PostgreSQL 16+ or Docker Compose. Run these commands from the repository root. On Windows, use `.venv/Scripts/python.exe` in place of `.venv/bin/python`.
 
 ```bash
 python3 -m venv .venv
@@ -9,27 +9,26 @@ docker compose -f compose.part3.yml up -d --wait
 cp .env.example .env
 ```
 
-Docker 使用本机 55433 端口，不占用成员 1/2 现有数据库；默认密码仅供本机开发。可用 PART3_DB_PASSWORD 环境变量覆盖容器密码，并同步 `.env` 的 DATABASE_URL。本机已有 `.env.part3` 不会自动加载，请自行将需要的连接配置写入 `.env`。不要对外暴露开发库。
+Compose binds the development database to local port 55433. To change the default password, set `PART3_DB_PASSWORD` before starting Compose and update `DATABASE_URL` in `.env`. The application reads `.env`, so copy any required settings from a separate `.env.part3` file.
 
-新建的 compose 默认库名 supplytrace_part3。首次任选固定样例或十万事件初始化（两者选一个）：
+On a fresh `supplytrace_part3` database, choose either the 57-event fixture or the 100,000-event dataset.
 
 ```bash
-# 小规模开发：成员 2 固定 57 事件
+# Fixed 57-event fixture
 .venv/bin/python -m scripts.setup_part3_db --database-url postgresql://supplytrace:supplytrace@127.0.0.1:55433/supplytrace_part3
-# 或十万事件（输出目录必须尚不存在）
+
+# Alternatively, generate and load 100,000 events in a fresh database
 .venv/bin/python data_generator.py --seed 5003 --events 100000 --output generated/events-100000
 .venv/bin/python -m scripts.setup_part3_db --database-url postgresql://supplytrace:supplytrace@127.0.0.1:55433/supplytrace_part3 --dataset generated/events-100000
 ```
 
-setup_part3_db 是不依赖本机 psql 的 COPY 导入辅助工具，复用成员 2 的校验清单和 24 项 SQL 检查。只接受尚未初始化的数据库，不覆盖已有库；外键和触发器保持启用，identity 序列同步。schema 初始化与数据导入分事务，导入失败需换新库重试。成员 2 的 `import_data.py` / psql 流程仍可照 README 使用。
-
-本次交付时，本机 compose 的 supplytrace_part3 已导入种子 5003、100,000 事件，不必再次初始化。用于连接它的 `.env` 已在本地创建并被 Git 忽略。
+The generator requires a new output directory. `setup_part3_db` imports via COPY through psycopg, verifies the Part 2 manifest, synchronizes identity sequences, and runs the 24 SQL checks with foreign keys and triggers enabled. It accepts databases without the SupplyTrace schema. Schema creation and data import use separate transactions, so use a fresh database if an import fails. The [root README](../../README.md#part-2-synthetic-data) also documents `import_data.py` using `psql`.
 
 ```bash
 .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
 ```
 
-访问 `http://127.0.0.1:8001/docs`、`/redoc` 或 `/health`。默认前端 CORS 为 localhost:3000、localhost:5173，可在 `.env` 中修改 CORS_ORIGINS 的 JSON 数组。
+Open `http://127.0.0.1:8001/docs`, `/redoc`, or `/health`. For local frontend access, set the JSON array `CORS_ORIGINS` in `.env` as needed. The defaults allow localhost ports 3000 and 5173.
 
 ```bash
 curl http://127.0.0.1:8001/api/orders/SO-SYN-000001/timeline
@@ -38,26 +37,27 @@ curl http://127.0.0.1:8001/api/events/3/impact
 curl 'http://127.0.0.1:8001/api/analytics/stage-durations?order_line_id=1'
 ```
 
-每次请求使用连接池中的连接、REPEATABLE READ READ ONLY 事务，保证多个查询看到同一快照。默认单语句超时 15 秒，可由 STATEMENT_TIMEOUT_MS 调整；连接池最大 5 个连接，3 秒取连接超时。失败后事务自动回滚。无需结构 migration：三个必需索引已包含在 schema v1，本次不重复创建。
+Each request uses a pooled connection and a `REPEATABLE READ READ ONLY` transaction so all statements see the same snapshot. The default statement timeout is 15 seconds and is configurable with `STATEMENT_TIMEOUT_MS`. The pool has at most five connections and waits up to three seconds for one. A failed transaction rolls back. Schema v1 already includes the three relevant indexes.
 
-## 测试与证据重建
+## Tests and Benchmark Reproduction
 
 ```bash
-# 无数据库：只跑单元测试
+# Unit tests without PostgreSQL
 .venv/bin/python -m pytest tests/test_unit.py -q
-# 全部测试：需本机 compose 已启动，测试用户有 CREATEDB 权限
+
+# Full suite using a connection with CREATEDB permission
 .venv/bin/python -m scripts.verify_part3
 ```
 
-verify_part3 每次创建全新独立测试库，执行单元、接口及真实 PostgreSQL 边界测试，结束仅删除自身刚创建的库。DB 用 DATABASE_URL，缺省为上述本机 compose 库。测试夹具中的异常时间/循环仅发生在回滚事务中，为验证防御逻辑临时关闭 USER 触发器，生产查询不关闭触发器。
+`verify_part3` creates a fresh test database and drops it afterward. It uses `DATABASE_URL`, defaulting to the Compose database above. Some edge-case tests temporarily disable user triggers inside rolled-back transactions to construct invalid fixtures. The API keeps these triggers enabled during normal operation.
 
-亦可 `TEST_DATABASE_URL=... .venv/bin/python -m pytest -q`，但目标必须是**没有 schema 的新测试库**；直接运行 pytest 未设置变量时集成测试明确标记 skipped，不能视为完整验收。
+To use pytest directly, set `TEST_DATABASE_URL` to a fresh database without the SupplyTrace schema. Without that variable, pytest skips the integration tests.
 
-性能评测会在事务中临时移除一个索引再自动回滚，持有表锁，必须只对独立评测库运行。本次 compose 库是独立评测/开发库。数据规模变化请另建库和输出目录。
+Use a separate benchmark database because the benchmark holds table locks while briefly removing indexes in transactions that roll back.
 
 ```bash
 .venv/bin/python -m scripts.benchmark_part3 --database-url postgresql://supplytrace:supplytrace@127.0.0.1:55433/supplytrace_part3 --dataset generated/events-100000
 .venv/bin/python -m scripts.export_part3 --database-url postgresql://supplytrace:supplytrace@127.0.0.1:55433/supplytrace_part3
 ```
 
-成员 5 做 50 万/100 万评测时，先用成员 2 生成器生成对应数据，指定新评测库和 `--dataset`，相同脚本即可输出新计划。请另存各规模的 docs/part3/plans，避免覆盖十万档记录。
+For 500,000 or 1,000,000 events, generate each dataset in its own directory and run the benchmark against a dedicated database with the corresponding `--dataset` path. Copy the output from `docs/part3/plans` before running another scale to preserve each set of plans.

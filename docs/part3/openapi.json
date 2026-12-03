@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "SupplyTrace API",
-    "description": "订单时间线、主链根因、全因果影响和环节耗时。时间为 UTC；耗时单位为小时。",
+    "description": "Order timelines, primary-chain root causes, downstream impact, and stage durations. Timestamps use UTC and durations are reported in hours.",
     "version": "1.0.0"
   },
   "paths": {

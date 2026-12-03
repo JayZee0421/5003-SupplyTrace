@@ -42,7 +42,7 @@ def create_app(settings: Settings | None = None):
 
     errors = {code: {'model': models.ErrorResponse} for code in (404, 422, 500, 503, 504)}
     app = FastAPI(title='SupplyTrace API', version='1.0.0', lifespan=lifespan,
-                  description='订单时间线、主链根因、全因果影响和环节耗时。时间为 UTC；耗时单位为小时。',
+                  description='Order timelines, primary-chain root causes, downstream impact, and stage durations. Timestamps use UTC and durations are reported in hours.',
                   responses=errors)
     app.state.database = database
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,

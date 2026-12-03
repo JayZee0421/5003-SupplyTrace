@@ -37,8 +37,11 @@ def preflight(dataset):
     return tables
 
 
-def initialize(conn, dataset, tables):
+def initialize(conn, dataset, tables=None):
     """Create schema and import data into a new database only."""
+
+    if tables is None:
+        tables = preflight(dataset)
 
     if conn.execute(
         "SELECT to_regclass('public.supply_chain_events')"

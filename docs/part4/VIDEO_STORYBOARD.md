@@ -1,6 +1,6 @@
 # Frontend demo storyboard
 
-Shot list for the course project video. The course slides require an **8-10 minute** video; the internal division plan says 5-8 minutes. Record to the longer course requirement. Allocate about 3-4 minutes to the frontend segment and leave the rest for schema, query execution, backend operations and performance.
+The course brief specifies a **5–8 minute** video covering the user interface, query execution, data flow, and backend operations. The final recording runs for 7 minutes and 50 seconds. [Watch the demonstration](https://drive.google.com/file/d/1wcHoooVX_Uratszdb_MxvCtWdf1X9tdo/view?usp=drive_link)
 
 Every action is repeatable against the real API. Before recording, confirm the header shows `API live`, set browser zoom to 100%, and use a 1920x1080 window.
 
@@ -48,7 +48,7 @@ Every action is repeatable against the real API. Before recording, confirm the h
 
 ## Course video coverage checklist
 
-The course slides ask the video to demonstrate the user interface, query execution, data flow and backend operations. This frontend segment covers the UI and the data flow; the group video must also include the remaining items:
+The course brief calls for a demonstration of the user interface, query execution, data flow, and backend operations.
 
 | Requirement | Where it is covered |
 | --- | --- |

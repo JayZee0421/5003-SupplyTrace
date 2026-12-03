@@ -1,33 +1,33 @@
-# SupplyTrace Part 2 数据质量报告
+# SupplyTrace Part 2 Data Quality Report
 
-验证环境为 Windows、Python 3.13 和 PostgreSQL 18.6。四组均用种子 `5003` 生成，复核从新建数据库加载仓库原有的 schema v1，再依次导入固定评测数据和三档数据。外键和触发器全程启用。表中的数量来自导入后的 SQL 检查。
+The verification used Windows, Python 3.13, PostgreSQL 18.6, and seed `5003`. The fixed benchmark and all three dataset scales were loaded into schema v1. Foreign keys and triggers remained enabled. The counts below come from SQL checks after import.
 
-| 事件数 | 订单数 / 订单行数 | 供应商延期 | 质检失败 | 运输中断 | 逾期签收 | 失败检查 / 检查总数 |
+| Events | Orders / order lines | Supplier delays | Quality failures | Transport disruptions | Late receipts | Failed checks / total |
 |---:|---:|---:|---:|---:|---:|---:|
 | 57 | 6 / 6 | 1 | 1 | 1 | 6 | 0 / 24 |
 | 100,000 | 10,989 / 10,989 | 415 | 351 | 333 | 1,102 | 0 / 24 |
 | 500,000 | 54,945 / 54,945 | 1,862 | 1,810 | 1,823 | 5,498 | 0 / 24 |
 | 1,000,000 | 109,890 / 109,890 | 3,665 | 3,669 | 3,656 | 10,993 | 0 / 24 |
 
-每组有 3 条补充因果边，最长主链深度为 9，根事件数与订单行数一致。
+Each dataset contains three supplemental causal edges. Maximum primary-chain depth is nine, and the root count equals the number of order lines.
 
-## 检查方法
+## Checks
 
-- 逐表校验 CSV 表头和 SHA-256，导入后将 15 张数据表的行数与清单逐一核对。外键及触发器检查数据库引用，验证 SQL 额外核对事件与订单行、采购单、工单、发运及交付承诺的归属。
-- 同时检查主边和补充边的端点、ID 和时间。每条边都由较小 ID 指向较大 ID，因此两类边合在一起也没有自环或环路。每个非确认事件都有符合深度约束的主父节点。
-- 每个订单恰有一行，每行包含全部 9 个基准事件，直接异常至多 1 个。
-- 3 个固定场景逐一核对 10 个主链节点、最早异常、补充因果边、两个影响订单及两个签收。断言值见 [benchmark_cases.json](benchmark_cases.json)。
+- Validate CSV headers and SHA-256 checksums. After import, compare row counts for all 15 imported tables with the manifest. Foreign keys and triggers check references. The validation SQL also checks that events refer to the corresponding order lines, purchase orders, work orders, shipments, and commitments.
+- Verify endpoints, ID order, and event times for both edge types. Every edge leads to a higher ID, which rules out self-loops and cycles. Every event after order confirmation has a primary parent at the expected depth.
+- Verify one line per order, nine baseline events per line, and at most one direct exception per line.
+- For each fixed scenario, verify the ten primary-chain nodes, earliest exception, supplemental edge, two affected orders, and two signed receipts against [benchmark_cases.json](benchmark_cases.json).
 
-## 复跑和失败验证
+## Repeatability and Negative Tests
 
-- 用种子 `5003` 分别重跑固定样例和三档数据，每组 15 个 CSV 文件及清单的 SHA-256 均与原始文件一致。
-- 改用种子 `42` 生成 10 万档，全部 15 张表的固定样例前缀均与随附的 [评测数据](benchmark_data/manifest.json) 一致，完整事件文件哈希已变化。
-- 100 万档导入成功后，用 `--validate-only` 独立复查，再次通过全部 24 项检查。
-- 在 57 事件库重复默认导入，脚本拒绝非空目标。随后删除待导入数据的一条固定补充边并更新清单，尝试 `--replace`。数据库报告 `fixture:supplier_delay` 失败，事务回滚后原数据再次通过全部 24 项检查。
-- 用固定数据另造六组错误输入，并更新对应校验清单以便实际进入数据库检查。缺失外键、孤立下游、自环、混合主边和补充边的循环、因果时间倒序及订单数量不符均被拒绝。六次拒绝后原数据仍通过全部 24 项检查。
-- 对固定样例导入后进行默认主键插入，新主体获得 ID 7，接续样例中的 6 个显式主体 ID。
+- Regenerating the fixed benchmark and all three scales with seed `5003` reproduced the SHA-256 checksum of each of the 15 CSV files and each manifest.
+- At 100,000 events, seed `42` produced different bulk events while preserving the fixed prefixes across all 15 tables. See the bundled [benchmark data](benchmark_data/manifest.json).
+- A separate `--validate-only` run after the million-event import passed all 24 checks again.
+- The default import rejected a second load into the 57-event database. Removing a fixed supplemental edge and updating its manifest caused `--replace` to fail at `fixture:supplier_delay`. After rollback, the original database passed all 24 checks.
+- Six invalid datasets were tested after updating their manifests so the errors reached the database checks. All were rejected, covering invalid foreign keys, orphan events, self-loops, cycles containing both edge types, inverted timestamps, and an incorrect order count. The database still passed all 24 checks afterward.
+- After import, inserting a new entity with its default identity generated ID 7, following the fixture's six explicit IDs.
 
-使用 [README 中的命令](README.md#part-2-合成数据) 导入任一规模。导入后也可用同一个清单独立执行检查。
+Use the [README commands](README.md#part-2-synthetic-data) to import any scale. Use the same manifest to validate an existing import.
 
 ```bash
 python import_data.py generated/events-100000 --dbname supplytrace_generated --validate-only

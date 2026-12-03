@@ -1,5 +1,7 @@
 # SupplyTrace
 
+The course demonstration runs for 7 minutes and 50 seconds and covers the user interface, causal queries, and the database and backend workflow. [Watch the demonstration](https://drive.google.com/file/d/1wcHoooVX_Uratszdb_MxvCtWdf1X9tdo/view?usp=drive_link)
+
 ## Part 5 Docker Quick Start
 
 SupplyTrace is a supply chain event causal tracing system based on PostgreSQL, FastAPI, and React. This section introduces how to launch the complete application locally using Docker Compose, including the database, backend API, and frontend visualization interface.
@@ -197,8 +199,8 @@ Part 1 files cover the requirements, architecture, ERD, schema, constraints, ind
 
 | File | Purpose |
 |---|---|
-| `SupplyTrace_Part1_数据库设计.md` | Database requirements, conceptual model, constraints, indexes, query access paths, and reproduction steps |
-| `SupplyTrace_Part1_验证记录.md` | Execution and negative test records |
+| [`SupplyTrace_Part1_Database_Design.md`](SupplyTrace_Part1_Database_Design.md) | Database requirements, conceptual model, constraints, indexes, query access paths, and reproduction steps |
+| [`SupplyTrace_Part1_Validation_Record.md`](SupplyTrace_Part1_Validation_Record.md) | Execution and negative test records |
 | `supplytrace_schema_v1.sql` | Complete schema |
 | `migrations/001_initial_schema.sql` | Initial migration |
 | `supplytrace_sample_data.sql` | Fixed abnormal event scenario |
