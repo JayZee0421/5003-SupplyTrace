@@ -181,6 +181,7 @@
 
 html {
   scroll-padding-top: 80px;
+  scrollbar-gutter: stable;
   scrollbar-color: #2a3533 transparent;
 }
 
